@@ -1,0 +1,207 @@
+# ════════════════════════════════════════════════════════════════════════════
+#  SMS-ERP Enterprise — Docker Compose (Multi-Tenant Edition)
+#
+#  Changes from v1:
+#    - postgres-student, postgres-fee, postgres-school MERGED into postgres-shared
+#    - postgres-auth stays separate (auth DB is always global / non-tenant)
+#    - init-scripts/00-init-schemas.sql creates public schemas for each DB
+#    - All services forward X-School-Code via TenantFilter → Hibernate SCHEMA routing
+#
+#  Services:
+#    Eureka  → http://localhost:8761  (admin / sms@eureka2025)
+#    Gateway → http://localhost:8080  ← ALL API calls
+#    Auth    → http://localhost:8081/swagger-ui.html
+#    Student → http://localhost:8082/swagger-ui.html
+#    Fee     → http://localhost:8083/swagger-ui.html
+#    School  → http://localhost:8084/swagger-ui.html
+#
+#  Start:  docker-compose up --build -d
+#  Logs:   docker-compose logs -f fee-service
+#  Stop:   docker-compose down -v
+# ════════════════════════════════════════════════════════════════════════════
+
+version: "3.9"
+
+networks:
+  sms-net:
+    driver: bridge
+
+volumes:
+  pg_auth_data:
+  pg_shared_data:
+
+# ── Shared environment fragments ──────────────────────────────────────────
+x-eureka-env: &eureka-env
+  EUREKA_HOST: eureka-server
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://admin:sms@eureka2025@eureka-server:8761/eureka/
+
+x-jwt-env: &jwt-env
+  JWT_SECRET: sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025
+
+x-db-env: &db-env
+  DB_USERNAME: postgres
+  DB_PASSWORD: postgres
+
+services:
+
+  # ═══════════════════════════════════════
+  # DATABASES
+  # ═══════════════════════════════════════
+
+  # Auth DB — global/shared (users, refresh tokens); NOT tenant-isolated
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: sms-db-auth
+    environment:
+      POSTGRES_DB: sms_authDB
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_auth_data:/var/lib/postgresql/data
+    networks: [sms-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sms_authDB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Shared DB — student, fee, school all use this with schema-per-tenant isolation
+  postgres-shared:
+    image: postgres:16-alpine
+    container_name: sms-db-shared
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sms_schoolDB           # default DB; student+fee DBs created by init script
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_shared_data:/var/lib/postgresql/data
+      - ./init-scripts/00-init-databases.sql:/docker-entrypoint-initdb.d/00-init-databases.sql
+    networks: [sms-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sms_schoolDB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ═══════════════════════════════════════
+  # INFRASTRUCTURE
+  # ═══════════════════════════════════════
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    container_name: sms-eureka
+    ports:
+      - "8761:8761"
+    networks: [sms-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep UP || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: sms-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      <<: [*eureka-env, *jwt-env]
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks: [sms-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ═══════════════════════════════════════
+  # MICROSERVICES
+  # ═══════════════════════════════════════
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: sms-auth
+    ports:
+      - "8081:8081"
+    environment:
+      <<: [*eureka-env, *jwt-env, *db-env]
+      DB_HOST: postgres-auth
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/sms_authDB
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [sms-net]
+    restart: on-failure
+
+  student-service:
+    build:
+      context: .
+      dockerfile: student-service/Dockerfile
+    container_name: sms-student
+    ports:
+      - "8082:8082"
+    environment:
+      <<: [*eureka-env, *jwt-env, *db-env]
+      DB_HOST: postgres-shared
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-shared:5432/sms_studentDB
+    depends_on:
+      postgres-shared:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [sms-net]
+    restart: on-failure
+
+  fee-service:
+    build:
+      context: .
+      dockerfile: fee-service/Dockerfile
+    container_name: sms-fee
+    ports:
+      - "8083:8083"
+    environment:
+      <<: [*eureka-env, *jwt-env, *db-env]
+      DB_HOST: postgres-shared
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-shared:5432/sms_feeDB
+    depends_on:
+      postgres-shared:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [sms-net]
+    restart: on-failure
+
+  school-service:
+    build:
+      context: .
+      dockerfile: school-service/Dockerfile
+    container_name: sms-school
+    ports:
+      - "8084:8084"
+    environment:
+      <<: [*eureka-env, *jwt-env, *db-env]
+      DB_HOST: postgres-shared
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-shared:5432/sms_schoolDB
+    depends_on:
+      postgres-shared:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [sms-net]
+    restart: on-failure

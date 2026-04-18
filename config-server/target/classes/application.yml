@@ -1,0 +1,45 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: CONFIG-SERVER
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/configs
+        # For production use Git backend:
+        # git:
+        #   uri: https://github.com/your-org/sms-config-repo
+        #   default-label: main
+        #   search-paths: '{application}'
+        #   username: ${GIT_USERNAME}
+        #   password: ${GIT_PASSWORD}
+  profiles:
+    active: native
+  security:
+    user:
+      name: config-admin
+      password: sms@config2025
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://admin:sms@eureka2025@localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true	
+jwt:
+  secret: alokpatel88
+  expiration-ms: 86400000
+  refresh-expiration-ms: 604800000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,refresh,bus-refresh
+
+logging:
+  level:
+    org.springframework.cloud.config: INFO
