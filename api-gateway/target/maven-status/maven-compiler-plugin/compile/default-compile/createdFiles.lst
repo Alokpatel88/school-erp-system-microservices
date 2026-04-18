@@ -1,4 +1,0 @@
-com\sms\gateway\JwtAuthenticationFilter.class
-com\sms\gateway\ApiGatewayApplication.class
-com\sms\gateway\JwtUtil.class
-com\sms\gateway\FallbackController.class
