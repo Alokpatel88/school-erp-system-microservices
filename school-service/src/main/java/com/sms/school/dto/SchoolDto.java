@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 public class SchoolDto {
 
-    @Data
+    @Data @Builder @NoArgsConstructor @AllArgsConstructor
     public static class SchoolRequest {
         @NotBlank(message = "School code is required")
         @Size(min = 3, max = 30)
@@ -122,7 +122,6 @@ public class SchoolDto {
         private String workingDays;
         private String schoolTimingStart;
         private String schoolTimingEnd;
-        // DB config (password intentionally excluded)
         private String  dbHost;
         private Integer dbPort;
         private String  dbName;

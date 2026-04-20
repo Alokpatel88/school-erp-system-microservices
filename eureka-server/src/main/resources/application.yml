@@ -13,12 +13,12 @@ spring:
 
 eureka:
   instance:
-    hostname: ${EUREKA_HOST:localhost}
+    hostname: localhost
   client:
     register-with-eureka: false
     fetch-registry: false
     service-url:
-      defaultZone: http://admin:sms@eureka2025@${EUREKA_HOST:localhost}:8761/eureka/
+      defaultZone: http://admin:sms%40eureka2025@localhost:8761/eureka/
   server:
     wait-time-in-ms-when-sync-empty: 0
     enable-self-preservation: false

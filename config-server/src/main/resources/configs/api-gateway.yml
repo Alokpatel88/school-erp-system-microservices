@@ -87,7 +87,7 @@ spring:
             - RewritePath=/school-service/v3/api-docs, /v3/api-docs
 
 jwt:
-  secret: ${JWT_SECRET:sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025}
+  secret: sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025
 
 resilience4j:
   circuitbreaker:

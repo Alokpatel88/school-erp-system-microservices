@@ -189,8 +189,8 @@ public class AuthService {
 				return AuthDto.TokenValidationResponse.builder().valid(false).message("Invalid token").build();
 
 			return AuthDto.TokenValidationResponse.builder().valid(true).username(jwtUtil.extractUsername(token))
-					.role(jwtUtil.extractRole(token)).schoolId(jwtUtil.extractSchoolId(token))
-					.entityId(jwtUtil.extractEntityId(token)).build();
+					.role(jwtUtil.extractRole(token)) // String — DTO field is now String
+					.schoolId(jwtUtil.extractSchoolId(token)).entityId(jwtUtil.extractEntityId(token)).build();
 		} catch (Exception e) {
 			return AuthDto.TokenValidationResponse.builder().valid(false).message(e.getMessage()).build();
 		}

@@ -101,12 +101,13 @@ public class AuthDto {
 	@AllArgsConstructor
 	public static class TokenValidationResponse {
 		private boolean valid;
+		private String message; // error message when valid=false
 		private String username;
-		private User.Role role;
+		private String role; // String — caller does Role.valueOf() if needed
 		private Long schoolId;
 		private String schoolCode;
 		private Long userId;
-//        private String  message;
+		private Long entityId;
 	}
 
 	// ── User Response ─────────────────────────────────────────────────────
@@ -130,10 +131,10 @@ public class AuthDto {
 		private boolean emailVerified;
 		private boolean locked;
 		private int failedLoginAttempts;
-		private String lastLoginAt;
+		private LocalDateTime lastLoginAt;
 		private String lastLoginIp;
-		private String createdAt;
-		private String updatedAt;
+		private LocalDateTime createdAt;
+		private LocalDateTime updatedAt;
 	}
 
 	// ── Admin Create / Update ─────────────────────────────────────────────
@@ -167,5 +168,7 @@ public class AuthDto {
 		private User.Role role;
 		private Long schoolId;
 		private String schoolCode;
+		private Long entityId; // was missing — caused getEntityId() compile error
+		private Boolean active; // was missing — caused getActive() compile error
 	}
 }

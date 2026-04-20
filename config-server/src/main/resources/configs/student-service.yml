@@ -4,11 +4,11 @@ spring:
   application:
     name: student-service
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:5432/sms_studentDB
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    url: jdbc:postgresql://localhost:5432/sms_studentDB
+    username: postgres
+    password: postgres
   jpa:
     hibernate:
       ddl-auto: update
 jwt:
-  secret: ${JWT_SECRET:sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025}
+  secret: sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025

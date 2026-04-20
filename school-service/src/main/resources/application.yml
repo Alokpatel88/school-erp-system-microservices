@@ -7,10 +7,10 @@ spring:
       import-check:
         enabled: false
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:5432/sms_schoolDB
+    url: jdbc:postgresql://localhost:5432/sms_schoolDB
     driver-class-name: org.postgresql.Driver
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    username: postgres
+    password: postgres
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
@@ -36,7 +36,7 @@ server:
 eureka:
   client:
     service-url:
-      defaultZone: http://admin:sms@eureka2025@${EUREKA_HOST:localhost}:8761/eureka/
+      defaultZone: http://admin:sms%40eureka2025@localhost:8761/eureka/
   instance:
     prefer-ip-address: true
     instance-id: school-service:8084
@@ -44,7 +44,7 @@ eureka:
     lease-expiration-duration-in-seconds: 30
 
 jwt:
-  secret: ${JWT_SECRET:sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025}
+  secret: sms-super-secret-key-must-be-at-least-256-bits-long-change-in-production-2025
 
 springdoc:
   swagger-ui:
